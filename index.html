@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>授渔微课 · 正误判断卡片刷题</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --pink:#e879a6; --purple:#b57fd6; --cyan:#7fd6c9; --orange:#f7941e;
+  --red:#c8161e; --ink:#1f2430; --muted:#7a8290; --paper:#fff;
+}
+body {
+  min-height:100vh; font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  background:#f6f4f8;
+  background-image:radial-gradient(circle at 12% 8%,#f9e6f4 0,transparent 32%),radial-gradient(circle at 88% 22%,#e8e4fb 0,transparent 30%),radial-gradient(circle at 50% 90%,#e4f4f0 0,transparent 35%);
+  color:var(--ink); padding-bottom:34px;
+}
+/* ===== 顶部云朵标题（仿授渔微课） ===== */
+.header { position:relative; text-align:center; padding-top:14px; }
+.cloud-wrap { position:relative; display:inline-block; }
+.cloud-wrap svg { display:block; width:min(94vw,470px); height:auto; }
+.cloud-title {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; line-height:1.25; pointer-events:none;
+}
+.cloud-title span {
+  font-size:clamp(20px,5.2vw,32px); font-weight:900; letter-spacing:1px;
+  background:linear-gradient(180deg,#ff8a00,#ffb400 46%,#ff6a00);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.subtitle { font-size:13px; color:#9a90a8; letter-spacing:2px; margin-top:2px; }
+/* ===== 主体卡片区 ===== */
+.app { width:min(94vw,660px); margin:14px auto 0; }
+.stats-row {
+  display:flex; align-items:center; gap:10px; margin-bottom:9px;
+  font-size:13px; color:var(--muted);
+}
+.chip {
+  display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:20px;
+  background:#fff; border:1.5px solid #eadfee; font-weight:700; color:#63556e;
+  box-shadow:0 2px 8px rgba(120,80,140,.06);
+}
+.chip b { color:var(--red); font-size:15px; }
+.chip.cy { border-color:#bfe8e0; } .chip.cy b { color:#159c8b; }
+.progress-track { height:9px; border-radius:9px; background:#eae2ee; overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,0,0,.06); }
+.progress-fill { height:100%; width:0%; border-radius:9px; background:linear-gradient(90deg,#f7941e,#ee5a8c,#e8347a); transition:width .35s ease; }
+/* 模式切换 */
+.mode-row { display:flex; gap:8px; margin:11px 0; }
+.mode-btn {
+  flex:1; padding:9px 0; border-radius:12px; border:1.6px solid #e4d8ea; background:#fff;
+  font-size:14px; font-weight:800; color:#8a7c96; cursor:pointer; transition:.2s;
+}
+.mode-btn.active { color:#fff; border-color:transparent; background:linear-gradient(120deg,#f7941e,#e8347a); box-shadow:0 4px 12px rgba(232,52,122,.25); }
+/* ===== 3D 翻转卡片 ===== */
+.card-scene { perspective:1400px; width:100%; height:clamp(360px,53vh,450px); }
+.flashcard {
+  position:relative; width:100%; height:100%; transform-style:preserve-3d;
+  transition:transform .55s cubic-bezier(.3,.8,.3,1); cursor:pointer;
+}
+.flashcard.flipped { transform:rotateY(180deg); }
+.face {
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:18px; padding:22px 24px; overflow:auto;
+  background:linear-gradient(#fff,#fff) padding-box,
+             linear-gradient(135deg,#f7941e 0%,#ee5a8c 55%,#e8347a 100%) border-box;
+  border:9px solid transparent; box-shadow:0 12px 30px rgba(140,70,130,.14);
+  display:flex; flex-direction:column;
+}
+.backface { transform:rotateY(180deg); }
+.watermark {
+  position:absolute; inset:0; pointer-events:none; opacity:.06; overflow:hidden;
+  font-size:24px; font-weight:900; color:#666; white-space:nowrap; letter-spacing:12px;
+}
+.watermark i { position:absolute; transform:rotate(-30deg); font-style:normal; }
+.card-tag {
+  display:inline-flex; align-items:center; gap:8px; align-self:flex-start; margin-bottom:14px;
+}
+.card-tag .dot { width:20px; height:20px; border-radius:50%; background:var(--red); color:#fff; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; }
+.card-tag .tag { background:#141414; color:#fff; font-size:14px; font-weight:800; padding:3px 11px; letter-spacing:1px; }
+.card-tag .no { color:#aaa; font-size:13px; letter-spacing:1px; }
+.q-text { font-size:clamp(19px,4.6vw,25px); font-weight:800; line-height:1.65; margin:6px 0; }
+/* ===== 化学式标准排版 ===== */
+.chem { font-family:"Cambria Math","Times New Roman",serif; font-feature-settings:"subs" 0; }
+.chem sub, .chem sup { font-size:.68em; line-height:0; position:relative; vertical-align:baseline; font-weight:700; }
+.chem sub { bottom:-.28em; }
+.chem sup { top:-.52em; }
+.q-hint { margin-top:auto; padding-top:16px; text-align:center; font-size:13px; color:#b0a5b8; letter-spacing:1px; }
+.judge-row { display:flex; gap:14px; margin-top:14px; }
+.judge-btn {
+  flex:1; padding:13px 0; border:none; border-radius:14px; font-size:19px; font-weight:900;
+  cursor:pointer; transition:transform .15s, box-shadow .15s; color:#fff; letter-spacing:3px;
+}
+.judge-btn:active { transform:scale(.96); }
+.btn-true { background:linear-gradient(135deg,#38b28c,#159c8b); box-shadow:0 5px 14px rgba(21,156,139,.28); }
+.btn-false { background:linear-gradient(135deg,#f0709b,#e8347a); box-shadow:0 5px 14px rgba(232,52,122,.28); }
+.btn-true:disabled, .btn-false:disabled { opacity:.45; cursor:default; box-shadow:none; }
+/* 答案面 */
+.answer-banner {
+  display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; margin-bottom:10px;
+}
+.answer-banner.correct { background:#e7f7ef; border:1.5px solid #a8e0c5; }
+.answer-banner.wrong { background:#fdecef; border:1.5px solid #f4b9c6; }
+.answer-banner .icon { font-size:26px; }
+.answer-banner .big { font-size:21px; font-weight:900; }
+.answer-banner .big.ok { color:#159c8b; } .answer-banner .big.no { color:#e8347a; }
+.answer-banner .tip { font-size:13px; color:#7b6f83; }
+.ans-label { font-size:13px; font-weight:900; color:#a086ae; letter-spacing:2px; margin-top:4px; }
+.ans-value { font-size:clamp(22px,5.5vw,30px); font-weight:900; margin:3px 0 8px; }
+.ans-value.ok { color:#159c8b; } .ans-value.no { color:#e8347a; }
+.explain {
+  font-size:15px; line-height:1.75; color:#4b4356; background:#faf7fc;
+  border-left:4px solid var(--purple); border-radius:0 10px 10px 0; padding:10px 13px;
+}
+.next-btn {
+  margin-top:auto; padding:12px 0; border:none; border-radius:13px; width:100%;
+  background:linear-gradient(120deg,#b57fd6,#e879a6); color:#fff; font-size:17px; font-weight:900;
+  letter-spacing:2px; cursor:pointer; box-shadow:0 5px 14px rgba(181,127,214,.28);
+}
+/* ===== 底部工具栏（仿搜索框） ===== */
+.toolbar { display:flex; gap:10px; margin:15px auto 0; width:min(94vw,660px); }
+.tool-btn {
+  flex:1; padding:11px 6px; background:#fff; border:2.5px solid #1f2430; border-radius:14px;
+  font-size:14px; font-weight:900; color:#1f2430; cursor:pointer; display:flex;
+  align-items:center; justify-content:center; gap:7px; transition:.15s;
+}
+.tool-btn:active { transform:scale(.97); }
+.tool-btn .em { font-size:17px; }
+.brand {
+  margin:13px auto 0; width:min(94vw,660px); display:flex; justify-content:center;
+  align-items:center; gap:8px; font-size:12px; color:#b3a8bd; letter-spacing:3px;
+}
+.brand .line { height:1px; width:60px; background:#ddd2e6; }
+.brand .seal {
+  width:30px; height:30px; background:var(--red); color:#fff; border-radius:5px;
+  display:grid; grid-template-columns:1fr 1fr; place-items:center; font-size:10px; font-weight:900;
+  transform:rotate(6deg); line-height:1;
+}
+/* ===== 完成页 ===== */
+.done-card {
+  background:linear-gradient(#fff,#fff) padding-box,
+             linear-gradient(135deg,#f7941e,#e8347a) border-box;
+  border:9px solid transparent; border-radius:18px; padding:30px 22px; text-align:center;
+  box-shadow:0 12px 30px rgba(140,70,130,.14);
+}
+.done-card .big-emoji { font-size:52px; }
+.done-card h2 { font-size:25px; margin:8px 0 4px; }
+.done-card p { color:var(--muted); font-size:14px; line-height:1.8; }
+.score-ring {
+  width:130px; height:130px; border-radius:50%; margin:16px auto;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:conic-gradient(#e8347a 0%,#f7941e var(--pct,0%),#eee 0);
+  position:relative;
+}
+.score-ring::before { content:""; position:absolute; inset:11px; border-radius:50%; background:#fff; }
+.score-ring .num { position:relative; font-size:34px; font-weight:900; color:var(--red); }
+.score-ring .lbl { position:relative; font-size:12px; color:var(--muted); }
+.done-actions { display:flex; gap:10px; margin-top:18px; }
+/* ===== 题库管理弹窗 ===== */
+.mask { position:fixed; inset:0; background:rgba(30,20,40,.45); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+.mask.show { display:flex; }
+.sheet {
+  background:#fff; width:min(100%,680px); max-height:88vh; overflow:auto;
+  border-radius:20px 20px 0 0; padding:20px;
+}
+.sheet h3 { font-size:19px; margin-bottom:4px; }
+.sheet .desc { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:10px; }
+.sheet textarea {
+  width:100%; height:210px; border:1.5px solid #e4d8ea; border-radius:12px; padding:12px;
+  font-size:13px; line-height:1.6; resize:vertical; font-family:ui-monospace,monospace;
+}
+.sheet .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:12px; }
+.sheet .actions button {
+  flex:1; min-width:110px; padding:11px 8px; border:none; border-radius:11px; font-size:14px; font-weight:800; cursor:pointer;
+}
+.b-primary { background:linear-gradient(120deg,#f7941e,#e8347a); color:#fff; }
+.b-ghost { background:#f5f0f8; color:#6d5e79; }
+.b-dark { background:#1f2430; color:#fff; }
+.msg { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:#2b2333; color:#fff; padding:10px 18px; border-radius:22px; font-size:14px; opacity:0; pointer-events:none; transition:.3s; z-index:99; white-space:nowrap; }
+.msg.show { opacity:1; }
+kbd { background:#f2edf6; border:1px solid #ddd2e6; border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-size:11px; color:#7a6a86; }
+@media (min-width:700px) { .mask { align-items:center; } .sheet { border-radius:20px; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="cloud-wrap">
+    <svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <ellipse cx="240" cy="118" rx="184" ry="76" fill="#f3dff2"/>
+        <ellipse cx="112" cy="102" rx="78" ry="60" fill="#f3dff2"/>
+        <ellipse cx="368" cy="102" rx="78" ry="60" fill="#f3dff2"/>
+        <ellipse cx="172" cy="78" rx="84" ry="56" fill="#f3dff2"/>
+        <ellipse cx="308" cy="78" rx="84" ry="56" fill="#f3dff2"/>
+        <ellipse cx="54" cy="128" rx="32" ry="24" fill="#ecc2e6"/>
+        <ellipse cx="426" cy="128" rx="32" ry="24" fill="#ecc2e6"/>
+        <ellipse cx="152" cy="176" rx="38" ry="16" fill="#ecc2e6"/>
+        <ellipse cx="328" cy="176" rx="38" ry="16" fill="#ecc2e6"/>
+        <circle cx="90" cy="66" r="6" fill="#e88ab8"/><circle cx="122" cy="48" r="4" fill="#b57fd6"/>
+        <circle cx="206" cy="44" r="5" fill="#7fd6c9"/><circle cx="286" cy="40" r="4" fill="#f0a45c"/>
+        <circle cx="360" cy="54" r="6" fill="#b57fd6"/><circle cx="400" cy="80" r="4" fill="#e88ab8"/>
+        <path d="M 32 74 Q 50 54 72 58" stroke="#e88ab8" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 408 58 Q 432 52 450 72" stroke="#e88ab8" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="cloud-title"><span>正误判断 · 卡片刷题</span></div>
+  </div>
+  <div class="subtitle">轻点卡片 · 判断对错 · 即时解析</div>
+</div>
+
+<div class="app" id="app">
+  <div class="stats-row">
+    <div class="chip">进度 <b id="statProgress">0/0</b></div>
+    <div class="chip cy">答对 <b id="statCorrect">0</b></div>
+    <div class="chip">正确率 <b id="statRate">—</b></div>
+    <div class="chip" style="margin-left:auto" id="modeLabel">全部题目</div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="mode-row">
+    <button class="mode-btn active" data-mode="all">▤ 全部题目</button>
+    <button class="mode-btn" data-mode="wrong">♥ 错题回顾 <span id="wrongCount">0</span></button>
+  </div>
+
+  <div id="quizArea">
+    <div class="card-scene">
+      <div class="flashcard" id="flashcard">
+        <!-- 正面 -->
+        <div class="face frontface">
+          <div class="watermark"><i style="top:8%;left:-30px">授渔微课 授渔微课 授渔微课</i><i style="top:55%;left:-70px">授渔微课 授渔微课 授渔微课</i></div>
+          <div class="card-tag"><span class="dot">◎</span><span class="tag">正误判断</span><span class="no" id="qNumber">第 1 / 1 题</span></div>
+          <div class="q-text" id="qText">题目加载中…</div>
+          <div class="q-hint">先自己想一想，再点下方按钮作答</div>
+          <div class="judge-row">
+            <button class="judge-btn btn-true" id="btnTrue" onclick="judge(true)">✔ 正确</button>
+            <button class="judge-btn btn-false" id="btnFalse" onclick="judge(false)">✘ 错误</button>
+          </div>
+        </div>
+        <!-- 背面 -->
+        <div class="face backface">
+          <div class="watermark"><i style="top:10%;left:-40px">授渔微课 授渔微课 授渔微课</i><i style="top:60%;left:-60px">授渔微课 授渔微课 授渔微课</i></div>
+          <div class="answer-banner" id="answerBanner">
+            <span class="icon" id="ansIcon">✅</span>
+            <div><div class="big" id="ansResult">回答正确</div><div class="tip" id="ansTip">你答对了！</div></div>
+          </div>
+          <div class="ans-label">正确答案</div>
+          <div class="ans-value" id="ansValue">正确</div>
+          <div class="ans-label">解析</div>
+          <div class="explain" id="ansExplain">解析加载中…</div>
+          <button class="next-btn" onclick="nextQuestion()">下一题 ➜</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="doneArea" style="display:none">
+    <div class="done-card">
+      <div class="big-emoji" id="doneEmoji">✦</div>
+      <h2 id="doneTitle">练习完成！</h2>
+      <p id="doneDesc"></p>
+      <div class="score-ring" id="scoreRing"><div class="num" id="scoreNum">0%</div><div class="lbl">正确率</div></div>
+      <div class="done-actions">
+        <button class="judge-btn btn-false" onclick="resetCurrent()">⇄ 重练本组</button>
+        <button class="judge-btn btn-true" onclick="switchMode('wrong')">♥ 看错题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="tool-btn" onclick="openBank()"><span class="em">✎</span> 导入题库</button>
+  <button class="tool-btn" onclick="flipManual()"><span class="em">⇄</span> 翻卡</button>
+  <button class="tool-btn" onclick="resetAll()"><span class="em">⌫</span> 重置进度</button>
+</div>
+<div class="brand"><span class="line"></span><span class="seal"><span>授</span><span>渔</span><span>微</span><span>课</span></span><span>快捷键：<kbd>←</kbd>错 <kbd>→</kbd>对 <kbd>空格</kbd>下一题</span><span class="line"></span></div>
+
+<!-- 题库弹窗 -->
+<div class="mask" id="bankMask" onclick="if(event.target===this)closeBank()">
+  <div class="sheet">
+    <h3>📝 题库管理</h3>
+    <div class="desc">
+      每行一题，格式：<b>题干 | 答案 | 解析</b>。答案可写 对/正确/√/T 或 错/错误/×/F；解析可省略。<br>
+      也支持粘贴 JSON 数组：[{"q":"题干","a":true,"e":"解析"}]。导入后自动保存，刷新不丢失。<br>
+      <b style="color:#e8347a">化学式自动标准排版：</b>支持 _下标、^上标标记，如 H_2O、SO_4^{2-}、Fe^{3+}；
+      也可直接写 H2O、SO₄²⁻、Na+、Cl⁻，页面会自动转成标准上下标（Times 公式字体）。
+    </div>
+    <textarea id="bankInput" spellcheck="false" placeholder="示例：&#10;NaCl 固体不导电，所以 NaCl 不是电解质。 | 错 | 固体中离子不能自由移动，但熔融或溶于水可导电，属于电解质。&#10;氨水能导电，所以 NH₃ 是电解质。 | 错 | 氨水是混合物，NH₃ 自身不电离，是非电解质。"></textarea>
+    <div class="actions">
+      <button class="b-primary" onclick="importBank()">✓ 导入并启用</button>
+      <button class="b-ghost" onclick="exportBank()">⇪ 导出当前题库</button>
+      <button class="b-ghost" onclick="loadSamples()">↩ 恢复示例题</button>
+      <button class="b-dark" onclick="closeBank()">关闭</button>
+    </div>
+  </div>
+</div>
+<div class="msg" id="msg"></div>
+
+<script>
+/* ===== 示例题库（可整体替换） ===== */
+const SAMPLE_BANK = [
+  {q:"NaCl 固体不导电，所以 NaCl 不是电解质。", a:false, e:"错在结论：固体中 Na⁺、Cl⁻ 不能自由移动所以不导电，但 NaCl 溶于水或熔融时能导电，属于电解质。"},
+  {q:"电解质在水溶液中或熔融状态下能够导电，二者具备其一即可。", a:true, e:"电解质的定义：水溶液或熔融状态下能导电的化合物，只需满足其中一种状态即可。"},
+  {q:"非电解质在水溶液中和熔融状态下均不导电，二者需同时满足。", a:true, e:"非电解质必须两种状态下都不导电，且本身是化合物；单质和混合物不在讨论范围内。"},
+  {q:"铜能导电，所以铜是电解质。", a:false, e:"电解质必须是化合物。铜是单质，既不是电解质也不是非电解质。"},
+  {q:"氨水能导电，所以 NH₃ 是电解质。", a:false, e:"氨水是混合物；NH₃ 本身不能电离，其水溶液导电是因为生成了 NH₃·H₂O 电离，故 NH₃ 是非电解质。"},
+  {q:"AgCl 难溶于水，所以 AgCl 不是电解质。", a:false, e:"溶解性与是否为电解质无关。AgCl 溶解的部分完全电离，熔融时也能电离，属于电解质。"},
+  {q:"液态 HCl 不导电，但 HCl 仍然是电解质。", a:true, e:"HCl 由分子构成，只在溶于水时电离；纯液态不导电不影响其电解质身份。"},
+  {q:"NaHSO₄ 在水溶液中的电离方程式为 NaHSO₄ = Na⁺ + H⁺ + SO₄²⁻。", a:true, e:"强酸的酸式盐在水中一步完全电离，生成 Na⁺、H⁺ 和 SO₄²⁻。"},
+  {q:"NaHSO₄ 在熔融状态下电离出 Na⁺、H⁺ 和 SO₄²⁻。", a:false, e:"熔融时酸式酸根不电离：NaHSO₄(熔融) = Na⁺ + HSO₄⁻，H⁺ 只在溶于水时产生。"},
+  {q:"能电离出 H⁺ 的化合物一定是酸。", a:false, e:"酸式盐（如 NaHSO₄）也能电离出 H⁺，但属于盐。酸要求电离出的阳离子全部是 H⁺。"},
+  {q:"溶于水显碱性的化合物一定是碱。", a:false, e:"纯碱 Na₂CO₃ 是盐，其水溶液也显碱性。判断碱要看电离出的阴离子是否全部是 OH⁻。"},
+  {q:"电解质的电离需要通电才能发生。", a:false, e:"电离是电解质溶于水或受热熔化时自发形成自由移动离子的过程，与是否通电无关。"},
+  {q:"BaSO₄ 在熔融状态下能够导电，属于电解质。", a:true, e:"BaSO₄ 虽难溶于水，但熔融时可电离出 Ba²⁺ 和 SO₄²⁻，是电解质。"},
+  {q:"金属氧化物不存在水溶液，所以都不是电解质。", a:false, e:"金属氧化物熔融时可电离（如 Na₂O 熔融生成 Na⁺ 和 O²⁻），属于电解质。"}
+];
+
+const LS_BANK = "sy_quiz_bank_v1", LS_ANS = "sy_quiz_answers_v1";
+let bank = [], answers = {}, mode = "all", currentList = [], idx = 0, answered = false, flipped = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(t){ const m=$("msg"); m.textContent=t; m.classList.add("show"); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove("show"),1900); }
+
+/* ===== 化学式标准排版渲染 =====
+   支持三种写法，统一输出真正的下标/上标（Times 衬线字体）：
+   1) 标记法：H_2O、SO_4^{2-}、Fe^{3+}   —— 推荐导入时使用
+   2) Unicode 上下标：H₂O、SO₄²⁻（自动识别转换）
+   3) 电荷简写：Na+、Cl-、Ba2+（自动识别为离子电荷上标）
+*/
+const SUP_MAP = {"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁺":"+","⁻":"−"};
+const SUB_MAP = {"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9"};
+function chem(text){
+  let s = esc(String(text==null ? "" : text));
+  // 1) 标记法: _下标  ^{上标}，支持 {} 包裹多字符
+  s = s.replace(/_(\{[^{}]*\}|[0-9])/g, (m,b)=>"<sub>"+b.replace(/[{}]/g,"")+"</sub>");
+  s = s.replace(/\^(\{[^{}]*\}|[0-9+\-])/g, (m,b)=>"<sup>"+b.replace(/[{}]/g,"").replace(/-/g,"−")+"</sup>");
+  // 2) Unicode 上标字符 → <sup>
+  s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, m=>"<sup>"+[...m].map(c=>SUP_MAP[c]).join("")+"</sup>");
+  // 3) Unicode 下标字符 → <sub>
+  s = s.replace(/[₀₁₂₃₄₅₆₇₈₉]+/g, m=>"<sub>"+[...m].map(c=>SUB_MAP[c]).join("")+"</sub>");
+  // 4) 离子电荷简写: 元素/原子团后的 + / - / 2+ / 3- 等（仅紧跟在字母、) 或 </sub> 后）
+  s = s.replace(/([A-Za-z\)]|<\/sub>)(\d*)([+\-])(?=[\s，。、；）]|$|[=<>])/g,
+    (m,pre,num,sign)=> pre+(num||"")+"<sup>"+(num||"")+(sign==="-"?"−":"+")+"</sup>");
+  // 5) 裸化学式数字下标: 元素符号后紧跟数字（如 H2SO4 → H₂SO₄），仅在连续字母化学式片段中
+  s = s.replace(/([A-Z][a-z]?)(\d+)(?=[A-Z<\s，。、；）]|$)/g, (m,el,num)=>el+"<sub>"+num+"</sub>");
+  return '<span class="chem">'+s+"</span>";
+}
+function save(){ localStorage.setItem(LS_BANK,JSON.stringify(bank)); localStorage.setItem(LS_ANS,JSON.stringify(answers)); }
+function load(){
+  try{ bank = JSON.parse(localStorage.getItem(LS_BANK)) || SAMPLE_BANK.slice(); }catch(e){ bank = SAMPLE_BANK.slice(); }
+  if(!Array.isArray(bank)||!bank.length) bank = SAMPLE_BANK.slice();
+  try{ answers = JSON.parse(localStorage.getItem(LS_ANS)) || {}; }catch(e){ answers = {}; }
+}
+
+/* ===== 题目流程 ===== */
+function buildList(){
+  const all = bank.map((_,i)=>i);
+  currentList = (mode==="wrong") ? all.filter(i=>answers[i]===false) : all;
+  idx = 0;
+}
+function switchMode(m){
+  mode=m;
+  document.querySelectorAll(".mode-btn").forEach(b=>b.classList.toggle("active", b.dataset.mode===m));
+  $("modeLabel").textContent = m==="wrong" ? "错题回顾" : "全部题目";
+  buildList(); showCurrent();
+}
+function showCurrent(){
+  answered=false; flipped=false;
+  $("flashcard").classList.remove("flipped");
+  const isDone = idx>=currentList.length;
+  $("quizArea").style.display = isDone ? "none" : "block";
+  $("doneArea").style.display = isDone ? "block" : "none";
+  if(isDone){ showDone(); return; }
+  const qi = currentList[idx], q = bank[qi];
+  $("qNumber").textContent = `第 ${idx+1} / ${currentList.length} 题`;
+  $("qText").innerHTML = chem(q.q);
+  $("btnTrue").disabled=false; $("btnFalse").disabled=false;
+  updateStats();
+}
+function judge(val){
+  if(answered) return;
+  answered=true;
+  const qi=currentList[idx], q=bank[qi];
+  answers[qi]= val===q.a;   // true=答对, false=答错
+  save();
+  const ok = answers[qi];
+  $("answerBanner").className = "answer-banner " + (ok?"correct":"wrong");
+  $("ansIcon").textContent = ok ? "✓" : "✗";
+  $("ansResult").textContent = ok ? "回答正确！" : "回答错误";
+  $("ansResult").className = "big " + (ok?"ok":"no");
+  $("ansTip").textContent = ok ? "继续保持，你答对了！" : "已自动加入错题本，可随时回顾";
+  $("ansValue").textContent = q.a ? "✔ 正确" : "✘ 错误";
+  $("ansValue").className = "ans-value " + (q.a?"ok":"no");
+  $("ansExplain").innerHTML = chem(q.e || "（本题暂无解析）");
+  $("flashcard").classList.add("flipped"); flipped=true;
+  updateStats();
+}
+function nextQuestion(){ idx++; showCurrent(); }
+function flipManual(){
+  if(!currentList.length || idx>=currentList.length) return;
+  if(!answered){ toast("请先作答，再查看解析"); return; }
+  flipped=!flipped; $("flashcard").classList.toggle("flipped",flipped);
+}
+function updateStats(){
+  const done = Object.keys(answers).length;
+  const correct = Object.values(answers).filter(v=>v===true).length;
+  const wrong = Object.keys(answers).filter(k=>answers[k]===false).length;
+  $("statProgress").textContent = `${done}/${bank.length}`;
+  $("statCorrect").textContent = correct;
+  $("statRate").textContent = done ? Math.round(correct/done*100)+"%" : "—";
+  $("wrongCount").textContent = wrong;
+  const seqDone = mode==="wrong" ? idx : idx;
+  $("progressFill").style.width = (currentList.length? seqDone/currentList.length*100:0)+"%";
+}
+function showDone(){
+  const list=currentList;
+  const doneCount=list.filter(i=>i in answers).length;
+  const right=list.filter(i=>answers[i]===true).length;
+  const pct=doneCount? Math.round(right/doneCount*100):0;
+  $("scoreRing").style.setProperty("--pct",pct+"%");
+  $("scoreNum").textContent=pct+"%";
+  $("doneEmoji").textContent = pct>=90?"★":pct>=70?"✦":"◆";
+  $("doneTitle").textContent = pct>=90?"太棒了，接近满分！":pct>=70?"完成练习，继续加油！":"练习完成，错题要复习哦";
+  $("doneDesc").textContent = `共 ${list.length} 题 · 答对 ${right} 题 · 答错 ${doneCount-right} 题` + (mode==="all"?" · 错题已收入错题本":"");
+  $("progressFill").style.width="100%";
+}
+function resetCurrent(){
+  if(mode==="wrong"){ currentList.forEach(i=>delete answers[i]); }
+  else { bank.forEach((_,i)=>delete answers[i]); }
+  save(); buildList(); showCurrent(); toast("已重置，可以重新练一遍");
+}
+function resetAll(){
+  if(!confirm("确定清空所有作答记录吗？（题库不会删除）")) return;
+  answers={}; save(); switchMode("all"); toast("进度已重置");
+}
+
+/* ===== 题库导入导出 ===== */
+function parseAnswer(s){
+  s=String(s).trim().toLowerCase();
+  if(["对","正确","√","t","true","yes","y","1"].includes(s)) return true;
+  if(["错","错误","×","x","f","false","no","n","0"].includes(s)) return false;
+  return null;
+}
+function openBank(){ $("bankInput").value=""; $("bankMask").classList.add("show"); }
+function closeBank(){ $("bankMask").classList.remove("show"); }
+function importBank(){
+  const raw=$("bankInput").value.trim();
+  if(!raw){ toast("请先粘贴题目内容"); return; }
+  let parsed=[];
+  if(raw.startsWith("[")){
+    try{ parsed=JSON.parse(raw); }catch(e){ toast("JSON 格式有误，请检查"); return; }
+  } else {
+    raw.split(/\r?\n/).filter(l=>l.trim()).forEach(line=>{
+      const parts=line.split(/\s*[|｜]\s*/);
+      const a=parseAnswer(parts[1]||"");
+      if(parts[0] && a!==null) parsed.push({q:parts[0].trim(), a:a, e:(parts[2]||"").trim()});
+    });
+  }
+  const clean=parsed.filter(o=>o&&typeof o.q==="string"&&o.q.trim()&&typeof o.a==="boolean")
+                    .map(o=>({q:o.q.trim(),a:o.a,e:String(o.e||"")}));
+  if(!clean.length){ toast("没有识别到有效题目，请检查格式"); return; }
+  bank=clean; answers={}; save(); closeBank(); switchMode("all");
+  toast(`已导入 ${clean.length} 道题，开始练习吧！`);
+}
+function exportBank(){
+  $("bankInput").value=JSON.stringify(bank,null,2);
+  toast("当前题库已显示在文本框中，可复制保存");
+}
+function loadSamples(){ bank=SAMPLE_BANK.map(o=>({...o})); answers={}; save(); closeBank(); switchMode("all"); toast("已恢复示例题库"); }
+
+/* ===== 键盘快捷键 ===== */
+document.addEventListener("keydown",e=>{
+  if($("bankMask").classList.contains("show")) return;
+  if(!currentList.length || idx>=currentList.length) return;
+  if(e.key==="ArrowLeft"){ judge(false); }
+  else if(e.key==="ArrowRight"){ judge(true); }
+  else if(e.code==="Space"){ e.preventDefault(); if(answered) nextQuestion(); }
+  else if(e.key.toLowerCase()==="f"){ flipManual(); }
+});
+
+load(); buildList(); showCurrent();
+</script>
+</body>
+</html>
